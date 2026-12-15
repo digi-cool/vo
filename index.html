@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeVO — AI Script Gaul & Male TTS Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js untuk membaca file PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        /* Range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+            border: 2px solid #ffffff;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast / Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== 1. GATEWAY / TOKEN LOGIN VIEW ==================== -->
+    <div id="authView" class="flex-1 flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950">
+        <div class="max-w-md w-full bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 mx-auto mb-6">
+                <i data-lucide="mic-vocal" class="w-7 h-7"></i>
+            </div>
+            
+            <div class="text-center mb-8">
+                <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">VibeVO Studio</h1>
+                <p class="text-slate-400 text-sm">Ubah artikel atau PDF jadi naskah Voice Over bahasa gaul & suara cowok natural.</p>
+            </div>
+
+            <!-- Form Token User -->
+            <form id="userTokenForm" onsubmit="handleUserLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Masukkan Kode Token Akses</label>
+                    <div class="relative">
+                        <i data-lucide="key-round" class="w-5 h-5 text-slate-500 absolute left-3.5 top-3"></i>
+                        <input type="text" id="tokenInput" placeholder="Masukkan token akses..." required
+                            class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 pl-11 pr-4 text-white placeholder-slate-600 outline-none transition uppercase font-mono tracking-wider">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                    <span>Masuk ke Studio</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. MAIN STUDIO WORKSPACE ==================== -->
+    <div id="studioView" class="hidden flex-1 flex flex-col">
+        <!-- Navbar -->
+        <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                        <i data-lucide="mic-vocal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-bold text-lg text-white tracking-tight">VibeVO</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">ID Gaul TTS</span>
+                        </div>
+                        <p class="text-xs text-slate-400 hidden sm:block">Token Aktif: <span id="activeTokenDisplay" class="font-mono text-emerald-400">---</span></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- API Key Settings Button (untuk GitHub deployment) -->
+                    <button onclick="toggleApiKeyModal()" title="Pengaturan API Key (Untuk GitHub)" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/50 text-slate-300 hover:text-white transition">
+                        <i data-lucide="key" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/60 border border-slate-700/50 hover:border-rose-800/50 text-xs font-medium text-slate-300 hover:text-rose-300 transition flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- KOLOM KIRI: INPUT SUMBER & PENGATURAN DURASI (5 cols) -->
+            <div class="lg:col-span-5 space-y-5">
+                
+                <!-- Card 1: Sumber Materi (Teks atau PDF) -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">1</span>
+                            Materi Teks / File PDF
+                        </h2>
+                        <button onclick="clearSourceText()" class="text-xs text-slate-400 hover:text-rose-400 transition">Reset</button>
+                    </div>
+
+                    <!-- Upload PDF Dropzone -->
+                    <label for="pdfUpload" class="group block w-full border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/60 hover:bg-indigo-950/10 rounded-xl p-4 text-center cursor-pointer transition mb-4">
+                        <input type="file" id="pdfUpload" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)">
+                        <div class="flex flex-col items-center justify-center gap-1.5">
+                            <div class="w-9 h-9 rounded-full bg-slate-800 group-hover:bg-indigo-600/20 text-slate-400 group-hover:text-indigo-400 flex items-center justify-center transition">
+                                <i data-lucide="file-up" class="w-4 h-4"></i>
+                            </div>
+                            <p class="text-xs font-medium text-slate-300">Klik untuk upload file <span class="text-indigo-400 font-semibold">PDF</span></p>
+                            <p id="pdfFileName" class="text-[11px] text-slate-500">Otomatis mengekstrak teks dari dokumen PDF</p>
+                        </div>
+                    </label>
+
+                    <!-- Textarea Materi Panjang -->
+                    <div class="relative">
+                        <textarea id="sourceTextInput" rows="7" placeholder="Atau tempel (paste) artikel panjang, materi berita, catatan, atau ringkasan buku di sini..."
+                            class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl p-3.5 text-sm text-slate-200 placeholder-slate-600 outline-none transition resize-y leading-relaxed"></textarea>
+                        <div class="flex justify-between items-center mt-2 text-[11px] text-slate-500">
+                            <span id="sourceCharCount">0 karakter</span>
+                            <button onclick="loadSampleText()" class="text-indigo-400 hover:underline">Isi contoh teks</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Pengaturan Durasi & Gaya Bahasa -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+                    <h2 class="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">2</span>
+                        Atur Durasi & Vibe Naskah
+                    </h2>
+
+                    <!-- Slider Durasi: 30 detik s/d 5 menit (300 detik) -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="durationSlider" class="text-xs font-medium text-slate-400">Target Durasi Audio</label>
+                            <span id="durationBadge" class="text-sm font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-3 py-0.5 rounded-lg">
+                                1 Menit 0 Detik
+                            </span>
+                        </div>
+                        <input type="range" id="durationSlider" min="30" max="300" step="15" value="60" oninput="updateDurationLabel(this.value)" class="w-full my-2">
+                        <div class="flex justify-between text-[11px] text-slate-500 font-mono">
+                            <span>30 dtk</span>
+                            <span>1.5 mnt</span>
+                            <span>3 mnt</span>
+                            <span>5 mnt</span>
+                        </div>
+                        <p id="targetWordEstimate" class="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            Estimasi panjang naskah: ~140 kata (tempo bicara santai)
+                        </p>
+                    </div>
+
+                    <!-- Pilihan Gaya Bahasa Gaul -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-2">Vibe Bahasa Gaul Anak Muda</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="slangStyle" value="jaksel" checked class="peer hidden">
+                                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 peer-checked:border-indigo-500 peer-checked:bg-indigo-950/30 transition">
+                                    <div class="text-xs font-semibold text-white">🔥 Anak Jaksel / TikTok</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">Santai, relate, gue-lo, hook kuat</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="slangStyle" value="storyteller" class="peer hidden">
+                                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 peer-checked:border-indigo-500 peer-checked:bg-indigo-950/30 transition">
+                                    <div class="text-xs font-semibold text-white">🎙️ Podcaster / Edukasi</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">Asik, ngalir, informatif & akrab</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Generate Script -->
+                    <button id="generateScriptBtn" onclick="generateVOScript()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-3.5 px-4 rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Ubah Jadi Naskah VO Gaul</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: EDITOR NASKAH VO & AUDIO GENERATOR (7 cols) -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                
+                <!-- Card 3: Editor Naskah Voice Over -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">3</span>
+                            Editor Naskah Voice Over (Bisa Diedit)
+                        </h2>
+                        <div class="flex items-center gap-2">
+                            <span id="scriptStatsBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg font-mono">
+                                0 kata • ~0 dtk
+                            </span>
+                            <button onclick="copyVOScript()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Salin Naskah">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-3">
+                        Edit teks di bawah sesuka hati sebelum diubah menjadi suara. Gunakan tanda baca titik (.) dan koma (,) untuk mengatur jeda napas.
+                    </p>
+
+                    <textarea id="voScriptEditor" oninput="updateScriptStats()" placeholder="Hasil naskah voice over bahasa gaul akan muncul di sini. Kamu bebas mengedit kata-katanya sebelum dijadikan audio..."
+                        class="w-full flex-1 min-h-[240px] bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-4 text-sm sm:text-base text-slate-100 placeholder-slate-600 outline-none transition leading-relaxed"></textarea>
+                </div>
+
+                <!-- Card 4: Generator Audio Suara Natural Cowok -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="font-semibold text-white flex items-center gap-2 text-sm sm:text-base">
+                            <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs font-bold">4</span>
+                            Generate Suara Natural Cowok (Indonesia)
+                        </h2>
+
+                        <!-- Pilihan Karakter Suara Cowok -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs text-slate-400">Karakter Cowok:</label>
+                            <select id="maleVoiceSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-500">
+                                <option value="Puck">Dimas — Santai & Enerjik (Anak Muda)</option>
+                                <option value="Fenrir">Raka — Tegas & Berwibawa (Storyteller)</option>
+                                <option value="Charon">Bima — Deep & Kalem (Podcaster)</option>
+                                <option value="Orus">Arga — Jelas & Informatif (Edukatif)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Action Button Generate Audio -->
+                    <button id="generateAudioBtn" onclick="generateMaleTTS()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                        <span>Proses Naskah Jadi Suara Cowok</span>
+                    </button>
+
+                    <!-- Audio Player & Download Box (Hidden until audio generated) -->
+                    <div id="audioResultBox" class="hidden bg-slate-950 border border-emerald-500/30 rounded-xl p-4 space-y-3 animate-fade-in">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="text-xs font-semibold text-emerald-400">Audio Voice Over Siap!</span>
+                            </div>
+                            <span id="audioVoiceTag" class="text-[11px] text-slate-400 font-mono">Suara: Dimas (ID)</span>
+                        </div>
+
+                        <audio id="audioPlayer" controls class="w-full h-10 rounded-lg"></audio>
+
+                        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                            <a id="downloadAudioBtn" download="VoiceOver-Gaul-ID.wav" href="#" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Download File Audio (.WAV)</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL PENGATURAN API KEY (UNTUK GITHUB PAGES) ==================== -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="key" class="w-5 h-5 text-indigo-400"></i> Konfigurasi Gemini API Key
+                </h3>
+                <button onclick="toggleApiKeyModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                Jika Anda menjalankan aplikasi ini di <strong>GitHub Pages</strong> atau server sendiri, masukkan Google Gemini API Key Anda di bawah ini. Key disimpan aman di browser (localStorage).
+            </p>
+            <div class="space-y-4">
+                <input type="password" id="customApiKeyInput" placeholder="AIzaSy..."
+                    class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+                <div class="flex justify-end gap-2">
+                    <button onclick="toggleApiKeyModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-700">Batal</button>
+                    <button onclick="saveCustomApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-500">Simpan API Key</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // ==================== STATE & KONFIGURASI DEFAULT ====================
+        const VALID_ACCESS_TOKEN = 'KAFFAH2026';
+
+        const STORAGE_KEYS = {
+            CURRENT_SESSION: 'vibevo_active_session_v2',
+            CUSTOM_API_KEY: 'vibevo_gemini_api_key_v1'
+        };
+
+        // Helper mendapatkan API Key (kosong di runtime Canvas agar otomatis terisi, atau pakai custom key saat di GitHub)
+        function getEffectiveApiKey() {
+            const savedKey = localStorage.getItem(STORAGE_KEYS.CUSTOM_API_KEY);
+            return savedKey ? savedKey.trim() : "";
+        }
+
+        // Inisialisasi data awal di localStorage
+        function initStorage() {
+            const savedKey = localStorage.getItem(STORAGE_KEYS.CUSTOM_API_KEY);
+            if (savedKey) {
+                document.getElementById('customApiKeyInput').value = savedKey;
+            }
+        }
+
+        // ==================== SISTEM NOTIFIKASI (TOAST) ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-indigo-500/50 text-slate-200'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==================== SISTEM AUTENTIKASI TOKEN ====================
+        function handleUserLogin(e) {
+            e.preventDefault();
+            const inputCode = document.getElementById('tokenInput').value.trim().toUpperCase();
+            
+            if (inputCode === VALID_ACCESS_TOKEN) {
+                sessionStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify({ token: VALID_ACCESS_TOKEN }));
+                openStudio(VALID_ACCESS_TOKEN);
+                showToast(`Selamat datang! Akses berhasil dengan token ${VALID_ACCESS_TOKEN}`, 'success');
+            } else {
+                showToast('Kode token yang kamu masukkan salah!', 'error');
+            }
+        }
+
+        function openStudio(tokenCode) {
+            document.getElementById('authView').classList.add('hidden');
+            document.getElementById('studioView').classList.remove('hidden');
+            document.getElementById('activeTokenDisplay').textContent = tokenCode;
+        }
+
+        function logout() {
+            sessionStorage.removeItem(STORAGE_KEYS.CURRENT_SESSION);
+            document.getElementById('studioView').classList.add('hidden');
+            document.getElementById('authView').classList.remove('hidden');
+            document.getElementById('tokenInput').value = '';
+        }
+
+        // ==================== EKSTRAKSI PDF & INPUT MATERI ====================
+        const sourceInput = document.getElementById('sourceTextInput');
+        sourceInput.addEventListener('input', () => {
+            document.getElementById('sourceCharCount').textContent = `${sourceInput.value.length.toLocaleString('id-ID')} karakter`;
+        });
+
+        async function handlePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.type !== 'application/pdf') {
+                showToast('Mohon unggah file berformat PDF.', 'error');
+                return;
+            }
+
+            const fileNameEl = document.getElementById('pdfFileName');
+            fileNameEl.textContent = `Membaca file: ${file.name}...`;
+            showToast('Sedang mengekstrak teks dari PDF...', 'info');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let extractedText = '';
+
+                // Batasi pembacaan maksimal 25 halaman agar cepat dan responsif
+                const maxPages = Math.min(pdf.numPages, 25);
+                for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    const pageStrings = textContent.items.map(item => item.str);
+                    extractedText += pageStrings.join(' ') + '\n\n';
+                }
+
+                const cleanText = extractedText.replace(/\s+/g, ' ').trim();
+                if (!cleanText) {
+                    throw new Error('PDF tidak mengandung teks yang dapat dibaca (kemungkinan hasil scan gambar).');
+                }
+
+                sourceInput.value = cleanText;
+                document.getElementById('sourceCharCount').textContent = `${cleanText.length.toLocaleString('id-ID')} karakter`;
+                fileNameEl.innerHTML = `<span class="text-emerald-400 font-medium">✓ ${file.name} (${pdf.numPages} halaman)</span>`;
+                showToast('Teks PDF berhasil diekstrak!', 'success');
+            } catch (err) {
+                console.error(err);
+                fileNameEl.textContent = 'Gagal membaca PDF. Coba file lain.';
+                showToast(err.message || 'Gagal mengekstrak teks PDF.', 'error');
+            }
+        }
+
+        function clearSourceText() {
+            sourceInput.value = '';
+            document.getElementById('pdfUpload').value = '';
+            document.getElementById('pdfFileName').textContent = 'Otomatis mengekstrak teks dari dokumen PDF';
+            document.getElementById('sourceCharCount').textContent = '0 karakter';
+        }
+
+        function loadSampleText() {
+            const sample = `Kecerdasan Buatan (Artificial Intelligence) kini berkembang sangat pesat dan mulai mengubah cara manusia bekerja di berbagai sektor industri. Banyak pekerjaan administratif yang dulunya memakan waktu berjam-jam, kini bisa diselesaikan dalam hitungan detik menggunakan otomatisasi berbasis AI. Namun, para ahli menekankan bahwa AI bukanlah pengganti manusia sepenuhnya, melainkan alat bantu (co-pilot) yang meningkatkan produktivitas. Keterampilan seperti berpikir kritis, kreativitas, empati, dan kemampuan beradaptasi tetap menjadi keunggulan utama manusia yang tidak tergantikan oleh mesin di era digital ini.`;
+            sourceInput.value = sample;
+            document.getElementById('sourceCharCount').textContent = `${sample.length} karakter`;
+            showToast('Contoh teks berhasil dimuat!', 'info');
+        }
+
+        // ==================== SLIDER DURASI & ESTIMASI KATA ====================
+        function updateDurationLabel(seconds) {
+            const sec = parseInt(seconds, 10);
+            const mins = Math.floor(sec / 60);
+            const remSecs = sec % 60;
+            
+            let label = '';
+            if (mins > 0 && remSecs > 0) label = `${mins} Menit ${remSecs} Detik`;
+            else if (mins > 0) label = `${mins} Menit 0 Detik`;
+            else label = `${remSecs} Detik`;
+
+            document.getElementById('durationBadge').textContent = label;
+
+            // Rata-rata kecepatan bicara VO santai bahasa Indonesia: ~140 kata per menit (~2.33 kata/detik)
+            const estimatedWords = Math.round((sec / 60) * 140);
+            document.getElementById('targetWordEstimate').innerHTML = `
+                <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-400"></i>
+                Estimasi panjang naskah: <strong>~${estimatedWords} kata</strong> (tempo bicara natural)
+            `;
+            lucide.createIcons();
+        }
+
+        function updateScriptStats() {
+            const text = document.getElementById('voScriptEditor').value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            const estSeconds = Math.round((words / 140) * 60);
+            
+            const mins = Math.floor(estSeconds / 60);
+            const secs = estSeconds % 60;
+            const timeStr = mins > 0 ? `${mins}m ${secs}d` : `${secs} dtk`;
+
+            document.getElementById('scriptStatsBadge').textContent = `${words} kata • ~${timeStr}`;
+        }
+
+        // ==================== API CALL HELPER DENGAN EXPONENTIAL BACKOFF ====================
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData?.error?.message || `HTTP Error ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // ==================== 1. GENERATE NASKAH VOICE OVER GAUL (GEMINI TEXT) ====================
+        async function generateVOScript() {
+            const rawText = sourceInput.value.trim();
+            if (!rawText) {
+                showToast('Masukkan teks materi atau upload file PDF terlebih dahulu!', 'error');
+                return;
+            }
+
+            const durationSec = parseInt(document.getElementById('durationSlider').value, 10);
+            const targetWords = Math.round((durationSec / 60) * 140);
+            const slangStyle = document.querySelector('input[name="slangStyle"]:checked').value;
+
+            const btn = document.getElementById('generateScriptBtn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Meracik Naskah Gaul...</span>`;
+            lucide.createIcons();
+
+            const styleInstruction = slangStyle === 'jaksel'
+                ? "Gunakan bahasa gaul anak muda Jakarta/TikTok yang santai, ekspresif, relate banget, pakai kata ganti 'gue/lo' atau 'kalian', sisipkan hook pembuka yang bikin penasaran di 3 detik pertama, dan penutup yang engaging."
+                : "Gunakan gaya podcaster cowok anak muda yang akrab, asik, ngalir, cerdas tapi tetap santai (pakai 'gue/lo' atau 'kita'), enak didengar saat dibacakan.";
+
+            const systemPrompt = `Kamu adalah penulis naskah Voice Over (VO) profesional untuk kreator konten TikTok, Reels, dan YouTube Shorts di Indonesia.
+Tugasmu adalah merangkum dan menulis ulang materi yang diberikan menjadi naskah Voice Over berbahasa Indonesia gaul anak muda.
+
+ATURAN WAJIB:
+1. ${styleInstruction}
+2. TARGET DURASI: ${durationSec} detik. Panjang naskah HARUS sekitar ${targetWords} kata (toleransi ±15%) agar pas saat dibacakan dalam ${durationSec} detik.
+3. HANYA tuliskan teks yang akan diucapkan oleh pengisi suara (Voice Over).
+4. JANGAN gunakan format markdown seperti **bold**, # heading, bullet points, atau instruksi panggung dalam kurung seperti [musik masuk], [tersenyum], (jeda). Tulis murni paragraf narasi yang mengalir natural dengan tanda baca titik dan koma yang tepat untuk intonasi TTS.`;
+
+            try {
+                const apiKey = getEffectiveApiKey();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `Berikut materi sumbernya:\n\n${rawText.substring(0, 25000)}` }]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!generatedText) {
+                    throw new Error('Gagal mendapatkan respon naskah dari AI.');
+                }
+
+                const editor = document.getElementById('voScriptEditor');
+                editor.value = generatedText.trim();
+                updateScriptStats();
+                showToast('Naskah VO bahasa gaul berhasil dibuat! Silakan edit jika perlu.', 'success');
+            } catch (error) {
+                console.error(error);
+                showToast(`Gagal membuat naskah: ${error.message}. Cek API Key jika di GitHub.`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // ==================== 2. GENERATE AUDIO SUARA NATURAL COWOK (GEMINI TTS) ====================
+        async function generateMaleTTS() {
+            const scriptText = document.getElementById('voScriptEditor').value.trim();
+            if (!scriptText) {
+                showToast('Naskah VO masih kosong! Buat atau ketik naskah terlebih dahulu.', 'error');
+                return;
+            }
+
+            const voiceName = document.getElementById('maleVoiceSelect').value;
+            const voiceLabel = document.getElementById('maleVoiceSelect').selectedOptions[0].text;
+
+            const btn = document.getElementById('generateAudioBtn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> <span>Merekam Suara Cowok...</span>`;
+            lucide.createIcons();
+
+            try {
+                const apiKey = getEffectiveApiKey();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                // Instruksi gaya bicara natural bahasa Indonesia agar tidak terdengar kaku
+                const ttsPrompt = `Bacakan naskah berikut dengan gaya bicara cowok muda Indonesia yang sangat natural, santai, ekspresif, intonasi mengalir seperti podcaster/kreator konten asli, dan pelafalan bahasa Indonesia yang fasih:\n\n${scriptText}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: ttsPrompt }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: {
+                                    voiceName: voiceName
+                                }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioBase64 = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (!audioBase64 || !mimeType) {
+                    throw new Error('Data audio tidak ditemukan dalam respon API.');
+                }
+
+                // Ekstrak sample rate dari mimeType (default 24000Hz)
+                const rateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+                // Konversi Base64 PCM16 ke WAV Blob agar bisa diputar dan didownload
+                const pcmBuffer = base64ToArrayBuffer(audioBase64);
+                const pcm16 = new Int16Array(pcmBuffer);
+                const wavBlob = pcmToWav(pcm16, sampleRate);
+                const audioUrl = URL.createObjectURL(wavBlob);
+
+                // Tampilkan di Audio Player & Siapkan Tombol Download
+                const audioPlayer = document.getElementById('audioPlayer');
+                const downloadBtn = document.getElementById('downloadAudioBtn');
+                const resultBox = document.getElementById('audioResultBox');
+
+                audioPlayer.src = audioUrl;
+                downloadBtn.href = audioUrl;
+                downloadBtn.download = `VibeVO-${voiceName}-${Date.now()}.wav`;
+                document.getElementById('audioVoiceTag').textContent = `Suara: ${voiceLabel.split('—')[0].trim()}`;
+
+                resultBox.classList.remove('hidden');
+                audioPlayer.play().catch(() => {});
+                showToast('Audio suara cowok berhasil dibuat & siap didownload!', 'success');
+            } catch (error) {
+                console.error(error);
+                showToast(`Gagal memproses suara: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // ==================== KONVERSI RAW PCM KE WAV ====================
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16Samples, sampleRate) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+            const blockAlign = numChannels * (bitsPerSample / 8);
+            const dataSize = pcm16Samples.length * 2;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            // RIFF chunk descriptor
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(view, 8, 'WAVE');
+
+            // fmt sub-chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); // Subchunk1Size (16 for PCM)
+            view.setUint16(20, 1, true);  // AudioFormat (1 = PCM)
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+
+            // data sub-chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            // Write PCM samples
+            let offset = 44;
+            for (let i = 0; i < pcm16Samples.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16Samples[i], true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        // ==================== UTILITAS TAMBAHAN & MODAL ====================
+        function toggleApiKeyModal() {
+            const modal = document.getElementById('apiKeyModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function saveCustomApiKey() {
+            const key = document.getElementById('customApiKeyInput').value.trim();
+            if (key) {
+                localStorage.setItem(STORAGE_KEYS.CUSTOM_API_KEY, key);
+                showToast('Gemini API Key berhasil disimpan di browser!', 'success');
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.CUSTOM_API_KEY);
+                showToast('Custom API Key dihapus (menggunakan default runtime).', 'info');
+            }
+            toggleApiKeyModal();
+        }
+
+        function copyText(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Berhasil disalin: ${text}`, 'success');
+        }
+
+        function copyVOScript() {
+            const text = document.getElementById('voScriptEditor').value;
+            if (!text) return;
+            copyText(text);
+        }
+
+        // ==================== BOOTSTRAP ON LOAD ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            initStorage();
+            updateDurationLabel(60);
+
+            // Cek apakah sesi masih aktif di tab ini
+            const activeSession = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.CURRENT_SESSION) || 'null');
+            if (activeSession && activeSession.token === VALID_ACCESS_TOKEN) {
+                openStudio(activeSession.token);
+            }
+        });
+    </script>
+</body>
+</html>
